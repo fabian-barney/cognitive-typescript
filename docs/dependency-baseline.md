@@ -45,7 +45,7 @@ minimums; their lower bounds are not claims about the version selected by a froz
   [#90](https://github.com/fabian-barney/cognitive-typescript/issues/90).
 - Node definitions intentionally follow the oldest supported runtime rather than latest Node 26 types,
   preventing compilation against APIs absent from Node 22. Runtime tests cover all supported lines.
-- The Vitest adapter accepts `^4.0.0 || ^5.0.0`. Isolated consumers install Vitest 4.1.12 and 5.1.0,
+- The Vitest adapter accepts `^4.0.0 || ^5.0.0`. Isolated consumers install Vitest 4.1.12 and 5.1.2,
   with identically versioned coverage providers and explicit Vite. Jest stays on major 30.
 - Vite 8.4.1 resolves Rolldown 1.3.4 with stable WASI runtime helpers. Native validation passes.
   Forced matching WASI tests on Windows still fail drive-letter config resolution. This remains a
