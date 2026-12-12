@@ -25,7 +25,7 @@ Node 22, 24, and 26 are maintained LTS lines, fully supported on Windows, macOS,
 Published packages retain the installation floor `>=22.13.0`.
 
 Source builds require Node `^22.22.2 || ^24.15.0 || >=26.0.0` and npm `12.2.3`.
-Required CI builds, tests, and runs isolated packaged consumers on Node `22.23.5`, `24.23.0`, and `26.14.0`
+Required CI builds, tests, and runs isolated packaged consumers on Node `22.24.0`, `24.24.0`, and `26.15.0`
 across all three operating systems. Separate consumer checks verify Node `22.13.0`, `24.0.0`, and `26.0.0`.
 See [the dated runtime and dependency baseline](docs/dependency-baseline.md) for compatibility decisions.
 Locally, run:
