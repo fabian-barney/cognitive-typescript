@@ -1,6 +1,6 @@
 # Runtime and dependency baseline
 
-Maintenance versions refreshed on 2026-11-14 for #100.
+Maintenance versions refreshed on 2026-12-12 for #102.
 
 Updated on 2026-10-24 for [#91](https://github.com/fabian-barney/cognitive-typescript/issues/91),
 on top of compatible-dependency PR #93. Historical changelog entries retain their original release context.
@@ -47,9 +47,9 @@ minimums; their lower bounds are not claims about the version selected by a froz
   preventing compilation against APIs absent from Node 22. Runtime tests cover all supported lines.
 - The Vitest adapter accepts `^4.0.0 || ^5.0.0`. Isolated consumers install Vitest 4.1.12 and 5.1.2,
   with identically versioned coverage providers and explicit Vite. Jest stays on major 30.
-- Vite 8.4.2 resolves Rolldown 1.4.0 with stable WASI runtime helpers. Native validation passes.
-  Forced matching WASI tests on Windows still fail drive-letter config resolution. This remains a
-  merge blocker pending upstream resolution or an explicit supported-platform assessment.
+- Vite 8.4.2 resolves Rolldown 1.4.0. Native Rolldown bindings cover every supported CI lane, and native
+  validation passes. The optional `@rolldown/binding-wasm32-wasi` fallback is not supported: forced WASI
+  tests on Windows still fail drive-letter config resolution.
 - Cognitive Complexity remains static analysis: coverage is optional, completion callbacks publish once,
   and the threshold remains 8. The CRAP gate retains threshold 6 and supplies its own TOON 4.4 dependency.
 - Repository unit tests resolve the core workspace import to its source entrypoint, avoiding duplicated
@@ -65,23 +65,40 @@ minimums; their lower bounds are not claims about the version selected by a froz
 
 ## Advisory status
 
-The October 24 baseline audit reported zero vulnerabilities. The maintenance audit on 2026-11-15 reports
-22 moderate and four low affected-package entries across three distinct advisories, with no high or
-critical findings. Counts include propagated dependents. The fourth advisory from the 2026-11-13 release
-audit was resolved by fast-xml-parser 5.12.1 from #99, released in 1.1.1.
+The October 24 baseline audit reported zero vulnerabilities. The locked workspace audit
+(`npm audit --package-lock-only`) with npm 12.2.3 on 2026-12-12 reports 18 affected-package entries, all
+moderate, with no low, high, or critical findings. Counts include propagated dependents and are a dated
+snapshot, not a continuing security guarantee. The entries propagate from five advisories:
 
-- [minimatch pattern amplification](https://github.com/advisories/GHSA-g3hv-75wg-m249) and
-  [glob cancellation handling](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) affect the ESLint and/or
-  Jest host-tool graphs. Patched upstream majors are minimatch 11.0.1 and glob 14.0.2.
-- [deepmerge prototype poisoning](https://github.com/advisories/GHSA-gcqx-w48m-w2h4) affects the Jest
-  configuration graph; the advisory lists no patched version.
-- [fast-xml-parser stop-node scanning](https://github.com/advisories/GHSA-474x-hrwr-fgx4) affected
-  version 5.11.2 and is resolved by the locked 5.12.1. The analyzer uses XMLBuilder for JUnit output; it
-  never invoked the affected XMLParser path with the non-default stopNodes option.
+- [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4), glob 9.0.0 up to 13.0.7: glob
+  10.5.0 through Istanbul's `test-exclude`.
+- [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c), glob 13.0.5 through 14.0.5: glob
+  13.0.7 through `@jest/reporters`, `jest-config`, and `jest-runtime`.
+- [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g), glob through 14.0.5: both glob
+  13.0.7 and glob 10.5.0.
+- [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), minimatch 7.0.0 up to 11.0.1,
+  and [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), minimatch 7.4.0 through
+  11.0.7: minimatch 10.2.6 through glob 13 and `test-exclude`, and minimatch 9.0.9 through glob 10. ESLint
+  and typescript-eslint resolve the patched minimatch 11.0.12.
 
-Core, CLI, and Vitest runtime/peer SBOM closures contain none of the three remaining affected leaf
-packages. The Jest peer closure contains glob, minimatch, and deepmerge. Consumer resolution can differ
-within published ranges. Re-audit the selected graph during dependency maintenance.
+Every path runs through Jest: glob 13 directly through its packages, and `test-exclude` through its Istanbul
+coverage instrumentation (`babel-plugin-istanbul`). This is repository test tooling that reads trusted
+repository globs and configuration; restrict test and coverage configuration to trusted sources. Jest is
+also a host-runner peer of the published Jest adapter, so these residuals appear in that adapter's peer
+dependency closure. Core, CLI, and Vitest runtime/peer SBOM closures contain none of the affected packages.
+Consumer resolution can differ within published ranges. Re-audit the selected graph during dependency
+maintenance.
+
+With the pinned npm 12.2.3, `npm audit` reports a fix via `npm audit fix`, but that only moves
+`babel-plugin-istanbul` to 8.0.2 and leaves all 18 entries; older npm releases may instead propose
+downgrading Jest. Do not apply such downgrades or force glob or minimatch majors into the existing Jest and
+Istanbul ranges to obtain an apparently clean audit.
+
+The [deepmerge prototype poisoning](https://github.com/advisories/GHSA-gcqx-w48m-w2h4) advisory recorded by
+the 2026-11-15 maintenance audit is no longer reported.
+[fast-xml-parser stop-node scanning](https://github.com/advisories/GHSA-474x-hrwr-fgx4) affected version
+5.11.2 and is resolved by the locked 5.12.1 from #99, released in 1.1.1. The analyzer uses XMLBuilder for
+JUnit output; it never invoked the affected XMLParser path with the non-default stopNodes option.
 
 The October 18 assessment recorded sprintf-js through Jest/Istanbul -> `@istanbuljs/load-nyc-config`
 -> js-yaml -> argparse. CVE-2026-97058 was rejected on October 12, and GitHub subsequently
