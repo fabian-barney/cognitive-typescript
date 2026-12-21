@@ -66,7 +66,7 @@ minimums; their lower bounds are not claims about the version selected by a froz
 ## Advisory status
 
 The October 24 baseline audit reported zero vulnerabilities. The locked workspace audit
-(`npm audit --package-lock-only`) with npm 12.2.3 on 2026-12-12 reports 18 affected-package entries, all
+(`npm audit --package-lock-only`) with npm 12.2.3 on 2026-12-21 reports 18 affected-package entries, all
 moderate, with no low, high, or critical findings. Counts include propagated dependents and are a dated
 snapshot, not a continuing security guarantee. The entries propagate from five advisories:
 
@@ -79,7 +79,7 @@ snapshot, not a continuing security guarantee. The entries propagate from five a
 - [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), minimatch 7.0.0 up to 11.0.1,
   and [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), minimatch 7.4.0 through
   11.0.7: minimatch 10.2.6 through glob 13 and `test-exclude`, and minimatch 9.0.9 through glob 10. ESLint
-  and typescript-eslint resolve the patched minimatch 11.0.12.
+  and typescript-eslint resolve the patched minimatch 11.0.18.
 
 Every path runs through Jest: glob 13 directly through its packages, and `test-exclude` through its Istanbul
 coverage instrumentation (`babel-plugin-istanbul`). This is repository test tooling that reads trusted
@@ -89,10 +89,10 @@ dependency closure. Core, CLI, and Vitest runtime/peer SBOM closures contain non
 Consumer resolution can differ within published ranges. Re-audit the selected graph during dependency
 maintenance.
 
-With the pinned npm 12.2.3, `npm audit` reports a fix via `npm audit fix`, but that only moves
-`babel-plugin-istanbul` to 8.0.2 and leaves all 18 entries; older npm releases may instead propose
-downgrading Jest. Do not apply such downgrades or force glob or minimatch majors into the existing Jest and
-Istanbul ranges to obtain an apparently clean audit.
+With the pinned npm 12.2.3, `npm audit` reports a fix via `npm audit fix`, but running it changes nothing
+in this lockfile and leaves all 18 entries; older npm releases may instead propose downgrading Jest. Do not
+apply such downgrades or force glob or minimatch majors into the existing Jest and Istanbul ranges to obtain
+an apparently clean audit.
 
 The [deepmerge prototype poisoning](https://github.com/advisories/GHSA-gcqx-w48m-w2h4) advisory recorded by
 the 2026-11-15 maintenance audit is no longer reported.
