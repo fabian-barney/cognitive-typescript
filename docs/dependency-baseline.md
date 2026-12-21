@@ -1,6 +1,6 @@
 # Runtime and dependency baseline
 
-Maintenance versions refreshed on 2026-12-12 for #102.
+Maintenance versions refreshed on 2026-12-19 for #105.
 
 Updated on 2026-10-24 for [#91](https://github.com/fabian-barney/cognitive-typescript/issues/91),
 on top of compatible-dependency PR #93. Historical changelog entries retain their original release context.
@@ -17,7 +17,7 @@ not an official support commitment for EOL, odd-numbered, or otherwise unverifie
 The private source-build toolchain requires npm 12.2.3 and Node `^22.22.2 || ^24.15.0 || >=26.0.0`,
 the intersection of selected direct build-tool requirements, including npm 12, ESLint, and Vitest 5.
 
-Required build, unit-test, and packaged-consumer CI covers Node 22.24.0, 24.24.0, and 26.15.0 on all
+Required build, unit-test, and packaged-consumer CI covers Node 22.24.0, 24.24.0, and 26.15.1 on all
 three operating systems. Quality, packaging, and release jobs use Node 24.24.0/npm 12.2.3.
 Separate Ubuntu consumer checks use npm 11.21.3 to install built archives on Node 22.13.0, 24.0.0,
 and 26.0.0 without installing the private source workspace.
@@ -31,10 +31,10 @@ minimums; their lower bounds are not claims about the version selected by a froz
 | --- | --- |
 | npm / Node definitions | 12.2.3 / 22.20.8 |
 | TypeScript | 6.0.3 |
-| Vitest / coverage-v8 / Vite | 5.1.2 / 5.1.2 / 8.4.2 |
+| Vitest / coverage-v8 / Vite | 5.1.2 / 5.1.2 / 8.4.4 |
 | Jest / ts-jest | 30.5.2 / 29.4.15 |
-| ESLint / typescript-eslint | 10.17.0 / 8.75.0 |
-| Prettier / eslint-config-prettier / @eslint/js | 3.10.2 / 10.2.0 / 10.0.1 |
+| ESLint / typescript-eslint | 10.17.0 / 8.76.0 |
+| Prettier / eslint-config-prettier / @eslint/js | 3.10.3 / 10.2.0 / 10.0.1 |
 | globals / fast-xml-parser | 17.15.0 / 5.12.1 |
 | CRAP Vitest gate | 2.0.2, retaining its native threshold of 6 |
 | setup-node | 7.2.0, pinned to its immutable commit |
@@ -47,7 +47,7 @@ minimums; their lower bounds are not claims about the version selected by a froz
   preventing compilation against APIs absent from Node 22. Runtime tests cover all supported lines.
 - The Vitest adapter accepts `^4.0.0 || ^5.0.0`. Isolated consumers install Vitest 4.1.12 and 5.1.2,
   with identically versioned coverage providers and explicit Vite. Jest stays on major 30.
-- Vite 8.4.2 resolves Rolldown 1.4.0. Native Rolldown bindings cover every supported CI lane, and native
+- Vite 8.4.4 resolves Rolldown 1.5.1. Native Rolldown bindings cover every supported CI lane, and native
   validation passes. The optional `@rolldown/binding-wasm32-wasi` fallback is not supported: forced WASI
   tests on Windows still fail drive-letter config resolution.
 - Cognitive Complexity remains static analysis: coverage is optional, completion callbacks publish once,
@@ -66,7 +66,7 @@ minimums; their lower bounds are not claims about the version selected by a froz
 ## Advisory status
 
 The October 24 baseline audit reported zero vulnerabilities. The locked workspace audit
-(`npm audit --package-lock-only`) with npm 12.2.3 on 2026-12-12 reports 18 affected-package entries, all
+(`npm audit --package-lock-only`) with npm 12.2.3 on 2026-12-21 reports 18 affected-package entries, all
 moderate, with no low, high, or critical findings. Counts include propagated dependents and are a dated
 snapshot, not a continuing security guarantee. The entries propagate from five advisories:
 
@@ -79,7 +79,7 @@ snapshot, not a continuing security guarantee. The entries propagate from five a
 - [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249), minimatch 7.0.0 up to 11.0.1,
   and [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4), minimatch 7.4.0 through
   11.0.7: minimatch 10.2.6 through glob 13 and `test-exclude`, and minimatch 9.0.9 through glob 10. ESLint
-  and typescript-eslint resolve the patched minimatch 11.0.12.
+  and typescript-eslint resolve the patched minimatch 11.0.18.
 
 Every path runs through Jest: glob 13 directly through its packages, and `test-exclude` through its Istanbul
 coverage instrumentation (`babel-plugin-istanbul`). This is repository test tooling that reads trusted
@@ -89,10 +89,10 @@ dependency closure. Core, CLI, and Vitest runtime/peer SBOM closures contain non
 Consumer resolution can differ within published ranges. Re-audit the selected graph during dependency
 maintenance.
 
-With the pinned npm 12.2.3, `npm audit` reports a fix via `npm audit fix`, but that only moves
-`babel-plugin-istanbul` to 8.0.2 and leaves all 18 entries; older npm releases may instead propose
-downgrading Jest. Do not apply such downgrades or force glob or minimatch majors into the existing Jest and
-Istanbul ranges to obtain an apparently clean audit.
+With the pinned npm 12.2.3, `npm audit` reports a fix via `npm audit fix`, but running it changes nothing
+in this lockfile and leaves all 18 entries; older npm releases may instead propose downgrading Jest. Do not
+apply such downgrades or force glob or minimatch majors into the existing Jest and Istanbul ranges to obtain
+an apparently clean audit.
 
 The [deepmerge prototype poisoning](https://github.com/advisories/GHSA-gcqx-w48m-w2h4) advisory recorded by
 the 2026-11-15 maintenance audit is no longer reported.
