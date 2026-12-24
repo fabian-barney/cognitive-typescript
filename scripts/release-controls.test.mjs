@@ -14,7 +14,7 @@ import {
   waitForRequired
 } from "./release-lib.mjs";
 import { digest, normalizePackResult, packageBom, verifyManifest, verifyPackedArchive } from "./release-artifacts.mjs";
-import { verifyPublishedPackage } from "./release-registry.mjs";
+import { runWhenPublished, verifyPublishedPackage } from "./release-registry.mjs";
 
 const installMetadata = (metadata, latest = "1.0.0") => ({
   "dist-tags": { latest },
@@ -152,6 +152,7 @@ test("post-publish verification waits for metadata and provenance propagation", 
     { attestations: [] },
     metadata,
     { attestations: [{ predicateType: "https://slsa.dev/provenance/v1" }] },
+    installMetadata(metadata),
     installMetadata(metadata)
   ];
   let pauses = 0;
@@ -165,23 +166,28 @@ test("post-publish verification waits for metadata and provenance propagation", 
   assert.equal(responses.length, 0);
 });
 
-test("verification waits for npm install metadata and uses its canonical scoped URL", async () => {
+test("verification waits for both npm install documents and uses the canonical scoped URL", async () => {
   const pkg = { name: "@scope/core", version: "1.0.0" };
   const metadata = {
     dist: { integrity: `sha512-${digest("archive", "sha512", "base64")}`, attestations: { url: "attestations" } }
   };
-  let installReads = 0;
-  await verifyPublishedPackage(pkg, "archive", {
-    pause: async () => {},
-    request: async (url, options) => {
-      if (url === "attestations") return { attestations: [{ predicateType: "https://slsa.dev/provenance/v1" }] };
-      if (url.endsWith("/1.0.0")) return metadata;
-      assert.equal(url, "https://registry.npmjs.org/@scope%2fcore");
-      assert.equal(options.headers.Accept, "application/vnd.npm.install-v1+json");
-      return ++installReads === 1 ? { versions: {} } : installMetadata(metadata);
-    }
-  });
-  assert.equal(installReads, 2);
+  for (const delayed of ["application/json", "application/vnd.npm.install-v1+json"]) {
+    const complete = new Set();
+    let delayedReads = 0;
+    await verifyPublishedPackage(pkg, "archive", {
+      pause: async () => {},
+      request: async (url, options) => {
+        if (url === "attestations") return { attestations: [{ predicateType: "https://slsa.dev/provenance/v1" }] };
+        if (url.endsWith("/1.0.0")) return metadata;
+        assert.equal(url, "https://registry.npmjs.org/@scope%2fcore");
+        if (options.headers.Accept === delayed && ++delayedReads === 1) return { versions: {} };
+        complete.add(options.headers.Accept);
+        return installMetadata(metadata);
+      }
+    });
+    assert.equal(delayedReads, 2);
+    assert.deepEqual([...complete].sort(), ["application/json", "application/vnd.npm.install-v1+json"]);
+  }
 });
 
 test("post-publish retries are bounded and never hide integrity or permission failures", async () => {
@@ -249,7 +255,8 @@ test("partial version and install metadata wait for integrity without accepting 
           return installMetadata(endpoint === "install" && ++reads === 1 ? incomplete : metadata);
         }
       });
-      assert.equal(reads, 2);
+      // The second round reads both install documents.
+      assert.equal(reads, endpoint === "version" ? 2 : 3);
       assert.equal(pauses, 1);
     }
     await assert.rejects(
@@ -320,14 +327,19 @@ test("registry verification waits for latest and fails if it never reaches the r
   const metadata = {
     dist: { integrity: `sha512-${digest("archive", "sha512", "base64")}`, attestations: { url: "attestations" } }
   };
-  let reads = 0;
-  const request = async (url) => {
-    if (url === "attestations") return { attestations: [{ predicateType: "https://slsa.dev/provenance/v1" }] };
-    if (url.endsWith("/1.0.0")) return metadata;
-    return installMetadata(metadata, ++reads === 1 ? "0.4.0" : "1.0.0");
-  };
-  await verifyPublishedPackage(pkg, "archive", { request, pause: async () => {} });
-  assert.equal(reads, 2);
+  for (const delayed of ["application/json", "application/vnd.npm.install-v1+json"]) {
+    let delayedReads = 0;
+    await verifyPublishedPackage(pkg, "archive", {
+      pause: async () => {},
+      request: async (url, options) => {
+        if (url === "attestations") return { attestations: [{ predicateType: "https://slsa.dev/provenance/v1" }] };
+        if (url.endsWith("/1.0.0")) return metadata;
+        const outdated = options.headers.Accept === delayed && ++delayedReads === 1;
+        return installMetadata(metadata, outdated ? "0.4.0" : "1.0.0");
+      }
+    });
+    assert.equal(delayedReads, 2);
+  }
   await assert.rejects(
     verifyPublishedPackage(pkg, "archive", {
       attempts: 2,
@@ -339,6 +351,58 @@ test("registry verification waits for latest and fails if it never reaches the r
     }),
     /Timed out/
   );
+});
+
+test("registry smoke commands wait only for versions of this release", async () => {
+  const manifests = [
+    { name: "@scope/cli", version: "1.0.0" },
+    { name: "@scope/cli-core", version: "1.0.0" }
+  ];
+  const npmError = (code, message) =>
+    Object.assign(new Error("Command failed"), {
+      stderr: `npm error code ${code}\nnpm error notarget ${message}\n`
+    });
+  const missing = (spec) => npmError("ETARGET", `No matching version found for ${spec}.`);
+  const attempt = async (errors, attempts = 5) => {
+    let runs = 0;
+    let pauses = 0;
+    const result = await runWhenPublished(
+      () => {
+        const error = errors[runs++];
+        if (error) throw error;
+        return "done";
+      },
+      manifests,
+      {
+        attempts,
+        pause: async () => {
+          await new Promise(setImmediate);
+          pauses++;
+        }
+      }
+    ).catch((error) => error);
+    return { result, runs, pauses };
+  };
+
+  assert.deepEqual(await attempt([missing("@scope/cli@1.0.0"), missing("@scope/cli-core@^1.0.0")]), {
+    result: "done",
+    runs: 3,
+    pauses: 2
+  });
+
+  const delayed = missing("@scope/cli@1.0.0");
+  assert.deepEqual(await attempt([delayed, delayed, delayed], 2), { result: delayed, runs: 2, pauses: 1 });
+
+  for (const permanent of [
+    missing("typescript@6.0.3"),
+    missing("@scope/cli@1.0.01"),
+    missing("@scope/cli-other@1.0.0"),
+    npmError("ERESOLVE", "No matching version found for @scope/cli@1.0.0."),
+    npmError("EINTEGRITY", "wrong digest"),
+    new Error("1 package has an invalid registry signature")
+  ]) {
+    assert.deepEqual(await attempt([permanent]), { result: permanent, runs: 1, pauses: 0 });
+  }
 });
 
 test("SBOM re-rooting retains runtime closure, removes unrelated dev tools, and fails on missing nodes", () => {
