@@ -6,6 +6,21 @@ The format is based on Keep a Changelog and this project adheres to Semantic Ver
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-24
+
+### Changed
+
+- Refresh compatible development dependencies, including Vitest and coverage-v8 5.1.2, Vite 8.4.4, rolldown 1.5.1,
+  ESLint 10.17.0, typescript-eslint 8.76.0, Prettier 3.10.3, and the CRAP gate 2.0.2 (#100, #102, #105).
+- Update the build and release toolchain to npm 12.2.3 and Node.js 22.24.0, 24.24.0, and 26.15.1 (#100, #102, #105).
+- This maintenance release contains no changes to the analyzer, scoring, reports, public APIs, or runtime
+  dependency ranges.
+
+### Fixed
+
+- Verify both npm package documents after publication and repeat the registry smoke test's npm commands while npm does
+  not serve every released version yet. This affects only the release workflow, not the published packages (#107).
+
 ## [1.1.1] - 2026-11-14
 
 ### Fixed
